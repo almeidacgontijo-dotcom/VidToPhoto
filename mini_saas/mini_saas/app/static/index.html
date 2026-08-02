@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vídeo → Fotos</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg: #14110f;
+    --panel: #1c1815;
+    --panel-border: #2e2822;
+    --safelight: #e8542a;
+    --safelight-dim: #a83f21;
+    --paper: #ede3d3;
+    --paper-dim: #9c9184;
+    --ok: #7fae6f;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--paper);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+  }
+
+  .topo{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding: 22px 28px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+
+  .topo .luz{
+    width:10px; height:10px; border-radius:50%;
+    background: var(--safelight);
+    box-shadow: 0 0 12px 3px var(--safelight);
+  }
+
+  .topo h1{
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    margin:0;
+    color: var(--paper-dim);
+  }
+  .topo h1 b{ color: var(--paper); font-weight: 700; }
+
+  .abas{
+    display:flex;
+    gap: 2px;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+
+  .aba{
+    padding: 14px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--paper-dim);
+    cursor:pointer;
+    border-bottom: 2px solid transparent;
+    user-select:none;
+  }
+  .aba.ativa{
+    color: var(--paper);
+    border-bottom-color: var(--safelight);
+  }
+  .aba .contagem{
+    display:inline-block;
+    margin-left:6px;
+    font-size:11px;
+    color: var(--bg);
+    background: var(--safelight-dim);
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+
+  main{ padding: 40px 28px; max-width: 900px; margin: 0 auto; }
+  .painel{ display:none; }
+  .painel.ativa{ display:block; }
+
+  /* --- Upload --- */
+  .caixa-upload{
+    border: 1px dashed var(--panel-border);
+    border-radius: 10px;
+    padding: 56px 24px;
+    text-align:center;
+    background: var(--panel);
+    transition: border-color .15s ease;
+  }
+  .caixa-upload.arrastando{ border-color: var(--safelight); }
+  .caixa-upload p{ color: var(--paper-dim); font-size:14px; margin: 6px 0; }
+  .caixa-upload .titulo-upload{ font-size: 20px; font-weight:700; margin-bottom: 10px; }
+
+  input[type=file]{ display:none; }
+
+  .botao{
+    display:inline-block;
+    margin-top: 18px;
+    padding: 11px 22px;
+    background: var(--safelight);
+    color: #1a0e08;
+    font-weight: 700;
+    font-size: 14px;
+    border: none;
+    border-radius: 6px;
+    cursor:pointer;
+    letter-spacing: 0.01em;
+  }
+  .botao:hover{ background: #f26538; }
+  .botao:disabled{ background: var(--panel-border); color: var(--paper-dim); cursor:not-allowed; }
+
+  .nome-arquivo{
+    margin-top: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--safelight);
+  }
+
+  /* --- Status --- */
+  .faixa-status{
+    display:flex;
+    align-items:center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    margin-bottom: 26px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+  .ponteiro{
+    width: 8px; height:8px; border-radius:50%;
+    background: var(--safelight);
+    animation: pulsar 1.2s ease-in-out infinite;
+    flex-shrink:0;
+  }
+  .ponteiro.parado{ animation:none; background: var(--ok); }
+  .ponteiro.erro{ animation:none; background: #c0554f; }
+  @keyframes pulsar{ 0%,100%{opacity:1;} 50%{opacity:.25;} }
+
+  /* --- Grade de fotos --- */
+  .grade{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .foto{
+    position:relative;
+    aspect-ratio: 9/16;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    overflow:hidden;
+  }
+  .foto img{
+    width:100%; height:100%; object-fit:cover;
+    animation: revelar .5s ease;
+  }
+  @keyframes revelar{ from{ opacity:0; filter: brightness(0.3) contrast(1.4);} to{ opacity:1; filter:none; } }
+  .foto .numero{
+    position:absolute; top:6px; left:6px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px;
+    background: rgba(0,0,0,.55);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--paper);
+  }
+
+  .vazio{
+    color: var(--paper-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 60px 0;
+    text-align:center;
+  }
+
+  .erro-caixa{
+    color: #e5a39d;
+    background: #2a1512;
+    border: 1px solid #4a221d;
+    padding: 14px;
+    border-radius: 8px;
+    font-family:'JetBrains Mono', monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="topo">
+  <div class="luz"></div>
+  <h1>vídeo <b>→</b> fotos</h1>
+</div>
+
+<div class="abas">
+  <div class="aba ativa" data-aba="upload">Upload</div>
+  <div class="aba" data-aba="fotos">Fotos <span class="contagem" id="contagem-fotos" style="display:none">0</span></div>
+</div>
+
+<main>
+
+  <section class="painel ativa" id="painel-upload">
+    <div class="caixa-upload" id="caixa-upload">
+      <div class="titulo-upload">Solta o vídeo aqui</div>
+      <p>MP4, MOV, WEBM ou MKV</p>
+      <label class="botao" for="input-arquivo">Escolher arquivo</label>
+      <input type="file" id="input-arquivo" accept=".mp4,.mov,.webm,.mkv">
+      <div class="nome-arquivo" id="nome-arquivo"></div>
+    </div>
+  </section>
+
+  <section class="painel" id="painel-fotos">
+    <div class="faixa-status" id="faixa-status" style="display:none">
+      <div class="ponteiro" id="ponteiro-status"></div>
+      <span id="texto-status">—</span>
+    </div>
+    <div id="erro-container"></div>
+    <div class="grade" id="grade-fotos"></div>
+    <div class="vazio" id="vazio-fotos">Nenhuma foto ainda. Envie um vídeo na aba Upload.</div>
+  </section>
+
+</main>
+
+<script>
+const abas = document.querySelectorAll('.aba');
+const paineis = document.querySelectorAll('.painel');
+abas.forEach(aba => {
+  aba.addEventListener('click', () => {
+    abas.forEach(a => a.classList.remove('ativa'));
+    paineis.forEach(p => p.classList.remove('ativa'));
+    aba.classList.add('ativa');
+    document.getElementById('painel-' + aba.dataset.aba).classList.add('ativa');
+  });
+});
+
+const caixaUpload = document.getElementById('caixa-upload');
+const inputArquivo = document.getElementById('input-arquivo');
+const nomeArquivo = document.getElementById('nome-arquivo');
+
+['dragover'].forEach(evt => caixaUpload.addEventListener(evt, e => {
+  e.preventDefault(); caixaUpload.classList.add('arrastando');
+}));
+['dragleave', 'drop'].forEach(evt => caixaUpload.addEventListener(evt, e => {
+  e.preventDefault(); caixaUpload.classList.remove('arrastando');
+}));
+caixaUpload.addEventListener('drop', e => {
+  const arquivo = e.dataTransfer.files[0];
+  if (arquivo) enviarArquivo(arquivo);
+});
+inputArquivo.addEventListener('change', () => {
+  if (inputArquivo.files[0]) enviarArquivo(inputArquivo.files[0]);
+});
+
+let intervaloPolling = null;
+
+async function enviarArquivo(arquivo) {
+  nomeArquivo.textContent = arquivo.name;
+
+  const formData = new FormData();
+  formData.append('file', arquivo);
+
+  document.querySelector('.aba[data-aba="fotos"]').click();
+  document.getElementById('faixa-status').style.display = 'flex';
+  definirStatus('Enviando vídeo...', 'ativo');
+  document.getElementById('grade-fotos').innerHTML = '';
+  document.getElementById('vazio-fotos').style.display = 'none';
+  document.getElementById('erro-container').innerHTML = '';
+
+  try {
+    const resp = await fetch('/api/upload', { method: 'POST', body: formData });
+    if (!resp.ok) {
+      const erro = await resp.json();
+      throw new Error(erro.detail || 'Falha no upload');
+    }
+    const { job_id } = await resp.json();
+    iniciarPolling(job_id);
+  } catch (e) {
+    definirStatus('Erro no upload: ' + e.message, 'erro');
+  }
+}
+
+function iniciarPolling(jobId) {
+  if (intervaloPolling) clearInterval(intervaloPolling);
+  intervaloPolling = setInterval(() => consultarStatus(jobId), 2500);
+  consultarStatus(jobId);
+}
+
+async function consultarStatus(jobId) {
+  try {
+    const resp = await fetch('/api/jobs/' + jobId);
+    const dados = await resp.json();
+
+    definirStatus(dados.mensagem, dados.status === 'erro' ? 'erro' : (dados.status === 'concluido' ? 'parado' : 'ativo'));
+    renderizarFotos(dados.fotos || []);
+
+    if (dados.status === 'erro' && dados.erro) {
+      document.getElementById('erro-container').innerHTML =
+        '<div class="erro-caixa">' + escaparHtml(dados.erro) + '</div>';
+    }
+
+    if (dados.status === 'concluido' || dados.status === 'erro') {
+      clearInterval(intervaloPolling);
+    }
+  } catch (e) {
+    // silencioso: próxima tentativa de polling resolve
+  }
+}
+
+function definirStatus(texto, estado) {
+  document.getElementById('texto-status').textContent = texto;
+  const ponteiro = document.getElementById('ponteiro-status');
+  ponteiro.className = 'ponteiro' + (estado === 'parado' ? ' parado' : estado === 'erro' ? ' erro' : '');
+}
+
+let fotosRenderizadas = 0;
+function renderizarFotos(fotos) {
+  if (fotos.length === fotosRenderizadas) return;
+  const grade = document.getElementById('grade-fotos');
+  grade.innerHTML = '';
+  fotos.forEach(foto => {
+    const div = document.createElement('div');
+    div.className = 'foto';
+    div.innerHTML = `<span class="numero">#${foto.numero}</span><img src="${foto.arquivo}" alt="cena ${foto.numero}">`;
+    grade.appendChild(div);
+  });
+  fotosRenderizadas = fotos.length;
+  const contagem = document.getElementById('contagem-fotos');
+  contagem.textContent = fotos.length;
+  contagem.style.display = fotos.length ? 'inline-block' : 'none';
+  document.getElementById('vazio-fotos').style.display = fotos.length ? 'none' : 'block';
+}
+
+function escaparHtml(texto) {
+  const div = document.createElement('div');
+  div.textContent = texto;
+  return div.innerHTML;
+}
+</script>
+
+</body>
+</html>
